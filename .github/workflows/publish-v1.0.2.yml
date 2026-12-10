@@ -1,0 +1,59 @@
+name: Publish BowAlert v1.0.2
+on:
+  push:
+    branches: ['release/publish-v1.0.2']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: bowalert-release-v1.0.2
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v1.0.2
+      TESTED_SHA: e8255870bda85e8cdb6c78219ea4549934599ad9
+      RUN_ID: '48518712339'
+    steps:
+      - name: Verify build and prepare JARs
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | jq -e --arg sha "$TESTED_SHA" '.head_sha == $sha and .conclusion == "success"'
+          mkdir assets
+          download() {
+            local id="$1" digest="$2" version="$3"
+            local name="bow-alert-$version-1.0.2+mc$version.jar"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > artifact.zip
+            echo "$digest  artifact.zip" | sha256sum -c -
+            unzip -p artifact.zip "$name" > "assets/$name"
+            unzip -p "assets/$name" fabric.mod.json | jq -e --arg version "1.0.2+mc$version" '.version == $version'
+          }
+          download 16390867617 8c46cf07215ad7c4f2106f9fe61f16dc1deed78626e40857c685182855cce1d8 26.2
+          download 16390428964 bee21d391791d88fd847b42e99e81a02fcc76da7a922140c56d9246f2ac2fcc9 26.4
+          download 16390414063 b3bf01a400d62f66146cd1a261a8cceb04512bde903192c5146b86e8c743e60c 26.3
+          download 16388884110 ce033999eb2f6801fb6b59fd602ac25e15a7d1b071323a5b5e9c86f3c26b9a37 1.21.11
+          (cd assets && sha256sum *.jar > SHA256SUMS.txt)
+      - name: Publish and verify GitHub Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to replace it"
+            exit 1
+          fi
+          test -z "$(git ls-remote --refs "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$TAG")"
+          cat > notes.md <<'EOF'
+          新增 Minecraft 26.4 Fabric 支持。保留 1.21.11、26.2、26.3 的独立安装包。请下载与游戏版本对应的 JAR，并安装对应版本的 Fabric API。
+          
+          CI 四版本构建通过。26.4 客户端入口和 HUD 回调通过冒烟测试，未验证实际战斗中的图标渲染。安装包校验值见 SHA256SUMS.txt。
+          EOF
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$TESTED_SHA" --title 'BowAlert 1.0.2 | Minecraft 26.4' --latest --notes-file notes.md assets/*
+          test "$(git ls-remote --refs "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$TAG" | cut -f1)" = "$TESTED_SHA"
+          mkdir verified
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir verified
+          cmp assets/SHA256SUMS.txt verified/SHA256SUMS.txt
+          (cd verified && sha256sum -c SHA256SUMS.txt)
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,assets | jq -e '(.isDraft | not) and (.isPrerelease | not) and (.assets | length == 5)'
