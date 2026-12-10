@@ -1,3 +1,7 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+
 plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
     id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
@@ -50,6 +54,39 @@ sourceSets {
 
 repositories {
     mavenCentral()
+}
+
+// OBS Overlay is optional at runtime. Only the 26.4 target compiles against
+// the published Fabric API; neither the API nor its native libraries are bundled.
+if (target == '26.4') {
+    def overlayUrl = 'https://github.com/half-drop/obs-overlay/releases/download/26.4%2F2.3.0-beta.2/obs_overlay-fabric-2.3.0-beta.2-26.4.jar'
+    def overlaySha256 = 'cf905455fbc5ba829a52e86cc996d0451a3c91c487005ab04bb546e989458996'
+    def overlayJar = layout.buildDirectory.file('optional-deps/obs-overlay-fabric-26.4.jar')
+    def fetchOverlay = tasks.register('fetchObsOverlayApi') {
+        inputs.property('downloadUrl', overlayUrl)
+        inputs.property('sha256', overlaySha256)
+        outputs.file(overlayJar)
+        doLast {
+            def targetFile = overlayJar.get().asFile
+            def download = new File(temporaryDir, 'obs-overlay.jar')
+            def connection = URI.create(overlayUrl).toURL().openConnection()
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 30_000
+            connection.inputStream.withCloseable { stream ->
+                download.withOutputStream { out -> out << stream }
+            }
+            def actualHash = MessageDigest.getInstance('SHA-256').digest(download.bytes).encodeHex().toString()
+            if (actualHash != overlaySha256) {
+                throw new GradleException("Unexpected SHA-256 for the OBS Overlay API JAR: ${actualHash}")
+            }
+            targetFile.parentFile.mkdirs()
+            Files.copy(download.toPath(), targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+    dependencies {
+        clientCompileOnly files(overlayJar).builtBy(fetchOverlay)
+    }
+    sourceSets.main.resources.srcDir('src/client264/resources')
 }
 
 dependencies {

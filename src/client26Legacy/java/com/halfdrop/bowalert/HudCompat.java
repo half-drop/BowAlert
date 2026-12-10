@@ -14,6 +14,10 @@ final class HudCompat {
                 Identifier.fromNamespaceAndPath("bowalert", "warning"), (graphics, ignored) -> BowAlertHud.render(graphics));
     }
 
+    static void drawWarning(Runnable render) {
+        render.run();
+    }
+
     static void blit(GuiGraphicsExtractor graphics, Identifier texture, int x, int y, int size) {
         graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0.0F, 0.0F, size, size, size, size);
     }

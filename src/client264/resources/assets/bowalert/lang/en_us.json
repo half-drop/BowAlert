@@ -1,0 +1,4 @@
+{
+  "obs_overlay.component.bowalert.warning": "BowAlert Warning",
+  "obs_overlay.component.bowalert.warning.tooltip": "Draw the warning icon, danger mark and target count in the private HUD. Verify the result in a saved OBS Game Capture recording."
+}

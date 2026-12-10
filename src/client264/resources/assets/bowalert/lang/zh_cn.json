@@ -1,0 +1,4 @@
+{
+  "obs_overlay.component.bowalert.warning": "BowAlert 预警",
+  "obs_overlay.component.bowalert.warning.tooltip": "将预警图标、危险感叹号和目标数放入私密 HUD。请检查 OBS 游戏捕获保存的录像。"
+}

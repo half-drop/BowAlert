@@ -14,6 +14,10 @@ final class BowAlertHud {
         ThreatSnapshot snapshot = ThreatTracker.snapshot();
         if (snapshot.primary() == null) return;
 
+        HudCompat.drawWarning(() -> renderWarning(graphics, snapshot));
+    }
+
+    private static void renderWarning(GuiGraphicsExtractor graphics, ThreatSnapshot snapshot) {
         Minecraft minecraft = Minecraft.getInstance();
         int x = graphics.guiWidth() / 2 - ICON_SIZE / 2;
         int y = graphics.guiHeight() / 2 - 30 - ICON_SIZE;
