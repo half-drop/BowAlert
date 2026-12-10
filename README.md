@@ -14,9 +14,15 @@ Bow Alert 是一个 Fabric 客户端预警模组。附近实体手持弓、弩�
 - 弩会显示上膛或未上膛状态；已上膛时显示红色感叹号。
 - 多个目标同时朝向你时，显示威胁最高的一个，并以 `×N` 标示总数。满弓、已上膛弩与可立即投掷物优先；同级时更近者优先。
 
+## 在 OBS 录像中隐藏预警（26.4）
+
+安装 [OBS Overlay 2.3.0-beta.2 的 26.4 Fabric 版](https://github.com/half-drop/obs-overlay/releases/tag/26.4%2F2.3.0-beta.2)及其依赖。在 **OBS Overlay 配置 → 叠加组件 → BowAlert 预警** 启用开关；图标、感叹号和目标计数会作为同一个私密 HUD 组件绘制。开关默认关闭；没有安装 OBS Overlay 时，BowAlert 仍正常显示。
+
+请用 **OBS 游戏捕获（Game Capture）** 检查保存的测试录像，确认玩家画面可见、录像中不可见。窗口捕获和显示器捕获不提供这项保证；OBS Overlay 渲染后端无法初始化时，预警会正常绘制而不是保持隐私。旧版 BowAlert 构建不包含这项联动。
+
 ## 支持版本
 
-当前模组版本为 **1.0.2**，每个 Minecraft 版本使用独立的 JAR。请安装与游戏版本一致的文件。
+当前源码版本为 **1.0.3**，每个 Minecraft 版本使用独立的 JAR。请安装与游戏版本一致的文件。
 
 | Minecraft | Java | Fabric API |
 | --- | --- | --- |
@@ -47,6 +53,10 @@ Minecraft 26.4 需要 Fabric Loader **0.20.1 或更高版本**，其他目标需
 Linux / macOS 将 `.\gradlew.bat` 换为 `./gradlew`。输出位于 `build/libs/`，游戏安装使用不带 `-sources` 后缀的 JAR。
 
 每次推送分支或创建 Pull Request，GitHub Actions 都会构建全部四个目标。创建 `v*` 格式的 Git 标签后，还会将四个版本作为 GitHub Release 附件发布，同时同步上传到 [Modrinth](https://modrinth.com/mod/bowalert)（仓库需配置 `MODRINTH_TOKEN` Secret）。
+
+## 1.0.3 更新
+
+- Minecraft 26.4 可通过 OBS Overlay 的组件开关隐藏 BowAlert 预警。OBS Overlay 仍为可选。
 
 ## 1.0.2 更新
 
