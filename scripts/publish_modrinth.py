@@ -23,7 +23,8 @@ FABRIC_API_ID = "P7dR8mSH"
 # bow-alert-1.21.11-1.0.1+mc1.21.11.jar
 # bow-alert-26.2-1.0.1+mc26.2.jar
 # bow-alert-26.3-1.0.1+mc26.3.jar
-GAME_VERSIONS = ("1.21.11", "26.2", "26.3")
+# bow-alert-26.4-1.0.2+mc26.4.jar
+GAME_VERSIONS = ("1.21.11", "26.2", "26.3", "26.4")
 
 
 def fail(message: str) -> None:
