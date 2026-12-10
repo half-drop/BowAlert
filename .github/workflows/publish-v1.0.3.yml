@@ -1,0 +1,64 @@
+name: Publish BowAlert v1.0.3
+on:
+  push:
+    branches: ['release/publish-v1.0.3']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: bowalert-release-v1.0.3
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v1.0.3
+      TESTED_SHA: 33d4a83186b2d6cc720fff1178f7d039568c3e66
+      RUN_ID: '48522643724'
+    steps:
+      - name: Verify CI artifacts and package four versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | jq -e --arg sha "$TESTED_SHA" '.head_sha == $sha and .conclusion == "success"'
+          mkdir assets
+          download() {
+            local id="$1" digest="$2" version="$3"
+            local name="bow-alert-$version-1.0.3+mc$version.jar"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > artifact.zip
+            echo "$digest  artifact.zip" | sha256sum -c -
+            unzip -p artifact.zip "$name" > "assets/$name"
+            unzip -p "assets/$name" fabric.mod.json | jq -e --arg version "$version" '.version == ("1.0.3+mc" + $version) and .depends.minecraft == $version and (.depends | has("obs_overlay") | not)'
+          }
+          download 16393771302 530a2b613528429e2df18b1fb8c296bcb27d0be11d934a3036ab5860a163c9fb 26.2
+          download 16393701467 b7b7d900170d2f712415d0d92f29721423fe10d262d645f28010cafcb47be8b6 1.21.11
+          download 16392487362 c3f0ddb72b3517e54ace669b3d36e2660e4c5122e884f07d670f03c27e87f42e 26.4
+          download 16392074609 12e939e203ad96e40475ed01284d2029fb7e81b0fc84a4b313a4e8473c35d72a 26.3
+          (cd assets && sha256sum *.jar > SHA256SUMS.txt)
+      - name: Verify uploaded draft, publish, and confirm
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Refusing to overwrite an existing release'
+            exit 1
+          fi
+          test -z "$(git ls-remote --refs "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$TAG")"
+          cat > notes.md <<'EOF'
+          ### 新功能（Minecraft 26.4 Fabric）
+          安装 [OBS Overlay 2.3.0-beta.2](https://github.com/half-drop/obs-overlay/releases/tag/26.4%2F2.3.0-beta.2) 后，在 OBS Overlay 的「选择要从 OBS 隐藏的组件」中打开「BowAlert 预警」。预警图标、感叹号和目标计数作为一组私密 HUD 绘制。开关默认关闭，不安装 OBS Overlay 也能使用 BowAlert。
+          
+          仅支持 OBS 游戏捕获流程；Windows 保存录像的隐藏效果尚未实测。正式录制前请回看一段保存下来的测试录像，确认私密 HUD 没有被录进去。
+          
+          ### 安装包
+          提供 Minecraft 1.21.11、26.2、26.3、26.4 的独立 Fabric JAR，旧版无此联动。选与游戏版本一致的包，同时安装对应的 Fabric API。四个包来自通过 CI 的同一提交，SHA-256 见附件。
+          EOF
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$TESTED_SHA" --title 'BowAlert 1.0.3 | OBS Overlay support' --draft --notes-file notes.md assets/*
+          mkdir verified
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir verified
+          cmp assets/SHA256SUMS.txt verified/SHA256SUMS.txt
+          (cd verified && sha256sum -c SHA256SUMS.txt)
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          test "$(git ls-remote --refs "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$TAG" | cut -f1)" = "$TESTED_SHA"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,assets | jq -e '(.isDraft | not) and (.isPrerelease | not) and (.assets | length == 5)'
