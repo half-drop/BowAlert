@@ -3,7 +3,6 @@ package com.halfdrop.bowalert;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 final class BowAlertHud {
@@ -11,7 +10,7 @@ final class BowAlertHud {
 
     private BowAlertHud() { }
 
-    static void render(GuiGraphicsExtractor graphics, Object ignored) {
+    static void render(GuiGraphicsExtractor graphics) {
         ThreatSnapshot snapshot = ThreatTracker.snapshot();
         if (snapshot.primary() == null) return;
 
@@ -30,6 +29,6 @@ final class BowAlertHud {
     private static void renderBowStage(GuiGraphicsExtractor graphics, int x, int y, float pull) {
         String texture = pull >= 0.85F ? "bow_pulling_2" : pull >= 0.55F ? "bow_pulling_1" : pull > 0.0F ? "bow_pulling_0" : "bow";
         Identifier id = Identifier.withDefaultNamespace("textures/item/" + texture + ".png");
-        graphics.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0.0F, 0.0F, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
+        HudCompat.blit(graphics, id, x, y, ICON_SIZE);
     }
 }

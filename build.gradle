@@ -4,11 +4,12 @@ plugins {
     id 'maven-publish'
 }
 
-def target = providers.gradleProperty('mcTarget').getOrElse('26.3')
+def target = providers.gradleProperty('mcTarget').getOrElse('26.4')
 def targetVersions = [
     '1.21.11': [minecraft: '1.21.11', fabricApi: '0.141.4+1.21.11'],
     '26.2'   : [minecraft: '26.2',    fabricApi: '0.154.2+26.2'],
-    '26.3'   : [minecraft: '26.3',    fabricApi: '0.161.0+26.3']
+    '26.3'   : [minecraft: '26.3',    fabricApi: '0.161.0+26.3'],
+    '26.4'   : [minecraft: '26.4',    fabricApi: '0.169.3+26.4', loader: '0.20.1']
 ]
 
 if (!targetVersions.containsKey(target)) {
@@ -19,6 +20,7 @@ def unobfuscated = target != '1.21.11'
 apply plugin: unobfuscated ? 'net.fabricmc.fabric-loom' : 'net.fabricmc.fabric-loom-remap'
 
 def versions = targetVersions[target]
+def loaderVersion = versions.loader ?: project.loader_version
 def targetJava = unobfuscated ? 25 : 21
 version = "${project.mod_version}+mc${versions.minecraft}"
 group = project.maven_group
@@ -40,6 +42,9 @@ loom {
 sourceSets {
     client {
         java.srcDir(unobfuscated ? 'src/client26/java' : 'src/client121/java')
+        if (unobfuscated) {
+            java.srcDir(target == '26.4' ? 'src/client264/java' : 'src/client26Legacy/java')
+        }
     }
 }
 
@@ -54,10 +59,10 @@ dependencies {
         mappings loom.officialMojangMappings()
     }
     if (unobfuscated) {
-        implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        implementation "net.fabricmc:fabric-loader:${loaderVersion}"
         implementation "net.fabricmc.fabric-api:fabric-api:${versions.fabricApi}"
     } else {
-        modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+        modImplementation "net.fabricmc:fabric-loader:${loaderVersion}"
         modImplementation "net.fabricmc.fabric-api:fabric-api:${versions.fabricApi}"
     }
 }
@@ -67,7 +72,7 @@ processResources {
         version: project.version,
         minecraft_version: versions.minecraft,
         java_version: targetJava,
-        loader_version: project.loader_version
+        loader_version: loaderVersion
     ]
     inputs.properties properties
     filesMatching('fabric.mod.json') {
